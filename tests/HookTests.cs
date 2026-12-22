@@ -6,7 +6,7 @@ using HaKey;
 static class HookTests
 {
     static StringBuilder screen = new StringBuilder();
-    static bool shift, ctrl;
+    static bool shift, ctrl, caps;
     static int pass, fail;
 
     static char VkChar(int vk)
@@ -16,7 +16,7 @@ static class HookTests
         if (vk == 0xBE) return '.';
         if (vk == 0xBC) return ',';
         if (vk == '1' && shift) return '!';
-        if (vk >= 'A' && vk <= 'Z') return shift ? (char)vk : char.ToLowerInvariant((char)vk);
+        if (vk >= 'A' && vk <= 'Z') return shift ^ caps ? (char)vk : char.ToLowerInvariant((char)vk);
         return (char)vk;
     }
 
@@ -131,6 +131,7 @@ static class HookTests
     {
         Console.OutputEncoding = Encoding.UTF8;
         Typer.Down = vk => (vk == 0x10 && shift) || (vk == 0x11 && ctrl);
+        Typer.CapsOn = () => caps;
         Typer.Sender = (bs, text, vk) =>
         {
             screen.Length = Math.Max(0, screen.Length - bs);
@@ -261,6 +262,24 @@ static class HookTests
         Check("phần mềm trong danh sách vẫn đổi theo danh sách", () => { p.EnterApp("zalo"); return Settings.Enabled; });
         Check("đổi tạm trong Zalo không đổi chế độ chung", () => { p.Toggle(true); bool en = !Settings.Enabled; p.EnterApp("winword"); return en && !Settings.Enabled && Settings.AppModeName("zalo") == "Việt"; });
         Check("tắt Việt/Anh theo phần mềm thì không tự đổi", () => { Settings.PerApp = false; Settings.Enabled = true; p.EnterApp("cmd"); bool ok = Settings.Enabled; Settings.PerApp = true; return ok; });
+        // Caps Lock: theo trạng thái thật, không đếm số lần thấy phím
+        Check("giữ Caps Lock (phím lặp) rồi tắt, chữ có dấu không ra hoa", () =>
+        {
+            Settings.Enabled = true; screen.Length = 0;
+            var c = new Typer();
+            c.TestKeyDown(0x14); c.TestKeyDown(0x14); c.TestKeyDown(0x14); caps = false;
+            foreach (char k in "GOX CHUWX ") Press(c, k);
+            return screen.ToString() == "gõ chữ ";
+        });
+        Check("Caps Lock bật lúc HaKey không thấy thì ra hoa hết", () =>
+        {
+            Settings.Enabled = true; screen.Length = 0;
+            var c = new Typer();
+            caps = true;
+            foreach (char k in "GOX CHUWX ") Press(c, k);
+            caps = false;
+            return screen.ToString() == "GÕ CHỮ ";
+        });
         // Ctrl+Shift: không đổi nhầm
         Settings.HotkeyAltZ = false; Settings.Enabled = true; Settings.UserVi = true;
         var q = new Typer();

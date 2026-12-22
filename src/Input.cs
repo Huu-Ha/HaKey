@@ -89,7 +89,6 @@ namespace HaKey
         string shown = "";
         WordLang last = WordLang.None;
         IntPtr lastWindow = IntPtr.Zero;
-        bool caps;
         bool ctrlHeld, shiftHeld, comboArmed, comboSpoiled;
 
         IntPtr kbHook = IntPtr.Zero, msHook = IntPtr.Zero;
@@ -105,7 +104,7 @@ namespace HaKey
             set { Settings.Enabled = value; Reset(); }
         }
 
-        public Typer() { DoReset(); caps = (Native.GetKeyState(VK_CAPITAL) & 1) != 0; }
+        public Typer() { DoReset(); }
 
         // Giao diện gọi Reset() từ luồng khác: chỉ đặt cờ, luồng bắt phím tự làm ở phím kế tiếp.
         volatile bool pendingReset;
@@ -546,6 +545,9 @@ namespace HaKey
         static bool RealDown(int vk) { return (Native.GetAsyncKeyState(vk) & 0x8000) != 0; }
         // Thay được khi kiểm thử (giả lập bàn phím, không gửi phím thật)
         public static Func<int, bool> Down = RealDown;
+        // Hỏi Windows ở từng phím, không tự đếm số lần bấm: giữ Caps Lock (phím lặp) hay bấm lúc HaKey không thấy
+        // là đếm lệch, chữ có dấu ra hoa còn chữ thường vẫn thường.
+        public static Func<bool> CapsOn = () => (Native.GetKeyState(VK_CAPITAL) & 1) != 0;
         public static Action<int, string, int> Sender;
         public bool TestKeyDown(int vk) { return OnKeyDown(vk, 0, 0); }
         static bool IsCtrl(int vk) { return vk == VK_CONTROL || vk == VK_LCONTROL || vk == VK_RCONTROL; }
@@ -587,7 +589,7 @@ namespace HaKey
             }
             comboSpoiled = true;
             if (IsAlt(vk) || vk == VK_LWIN || vk == VK_RWIN) return false;
-            if (vk == VK_CAPITAL) { caps = !caps; return false; }
+            if (vk == VK_CAPITAL) return false;
 
             bool ctrl = Down(VK_CONTROL), alt = Down(VK_MENU), win = Down(VK_LWIN) || Down(VK_RWIN);
             if (Settings.HotkeyAltZ && alt && !ctrl && vk == 'Z') { Toggle(true); return true; }
@@ -614,7 +616,7 @@ namespace HaKey
             if (vk >= 'A' && vk <= 'Z')
             {
                 ch = (char)('a' + vk - 'A');
-                if (shift ^ caps) ch = char.ToUpperInvariant(ch);
+                if (shift ^ CapsOn()) ch = char.ToUpperInvariant(ch);
             }
             else if (vk >= '0' && vk <= '9' && !shift) ch = (char)vk;
 
