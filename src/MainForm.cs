@@ -484,7 +484,7 @@ namespace HaKey
             Lbl(c1, "Gõ tắt", 16, 10, 200, 24, Theme.Font(10.5f, FontStyle.Bold), Theme.Text);
             tMacro = Put(c1, new ToggleSwitch(), W - 32 - 16 - 44, 10, 44, 24);
             tMacro.Changed += delegate { Settings.MacroEnabled = tMacro.Checked; Changed(); };
-            Lbl(c1, "Gõ cụm bên trái rồi bấm cách hoặc dấu câu, bộ gõ thay bằng cụm bên phải. " +
+            Lbl(c1, "Gõ cụm bên trái (một hay nhiều từ) rồi bấm cách hoặc dấu câu, bộ gõ thay bằng cụm bên phải. " +
                     "Viết hoa chữ đầu thì cụm thay cũng viết hoa: Ko → Không, KO → KHÔNG.", 16, 38, W - 64, 56, Theme.Font(8.5f), Theme.Muted);
 
             Card c2 = NewCard(page, 16, 112, W - 32, 362);

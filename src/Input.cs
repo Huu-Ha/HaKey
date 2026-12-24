@@ -87,6 +87,8 @@ namespace HaKey
 
         Composer comp;
         string shown = "";
+        string lead = "";         // các từ vừa gõ xong ngay trước từ đang gõ, mỗi từ kèm một dấu cách (cho cụm gõ tắt nhiều từ)
+        const int MaxPhraseWords = 8;
         WordLang last = WordLang.None;
         IntPtr lastWindow = IntPtr.Zero;
         bool ctrlHeld, shiftHeld, comboArmed, comboSpoiled;
@@ -115,6 +117,7 @@ namespace HaKey
             pendingReset = false;
             comp = new Composer(Settings.Method, Settings.ModernTone, Settings.AutoEnglish);
             shown = "";
+            lead = "";
         }
 
         public void ResetContext() { DoReset(); last = WordLang.None; capPending = false; afterPunct = false; }
@@ -619,6 +622,7 @@ namespace HaKey
                 if (shift ^ CapsOn()) ch = char.ToUpperInvariant(ch);
             }
             else if (vk >= '0' && vk <= '9' && !shift) ch = (char)vk;
+            else if (vk >= 0x60 && vk <= 0x69 && NumpadIsText()) ch = (char)('0' + vk - 0x60);
 
             if (ch != '\0')
             {
@@ -641,6 +645,15 @@ namespace HaKey
             }
             ResetContext();
             return false;
+        }
+
+        /// Cụm phím số bên phải tính là chữ của từ như hàng số trên, để cụm gõ tắt có số chạy được.
+        /// Kiểu VNI thì chỉ khi từ đang gõ toàn số: gõ số sau chữ bằng cụm phím này không bỏ dấu.
+        bool NumpadIsText()
+        {
+            if (Settings.Method != InputMethod.VNI) return true;
+            foreach (char c in comp.RawText) if (!char.IsDigit(c)) return false;
+            return true;
         }
 
         bool OnWordChar(char ch, char typed)
@@ -734,28 +747,52 @@ namespace HaKey
             var macros = Settings.Macros;
             string exp;
             if (!macros.TryGetValue(text.ToLowerInvariant(), out exp) && !macros.TryGetValue(raw.ToLowerInvariant(), out exp)) return null;
-            bool allUpper = text.Length > 1, firstUpper = char.IsUpper(text[0]);
-            foreach (char c in text) if (char.IsLetter(c) && !char.IsUpper(c)) { allUpper = false; break; }
-            if (allUpper) return exp.ToUpperInvariant();
+            bool allUpper = text.Length > 1, hasLetter = false, firstUpper = char.IsUpper(text[0]);
+            foreach (char c in text) if (char.IsLetter(c)) { hasLetter = true; if (!char.IsUpper(c)) { allUpper = false; break; } }
+            if (allUpper && hasLetter) return exp.ToUpperInvariant();
             if (firstUpper && exp.Length > 0) return char.ToUpperInvariant(exp[0]) + exp.Substring(1);
             return exp;
         }
 
+        /// Cụm gõ tắt nhiều từ ("khu đông"): ghép các từ vừa gõ xong với từ này, thử cụm dài nhất trước.
+        /// typed: phần đã gõ nằm trước từ này, thuộc cụm và phải xoá cùng.
+        static string ExpandPhrase(string lead, string word, out string typed)
+        {
+            for (int i = 0; i < lead.Length; i++)
+            {
+                if (i > 0 && lead[i - 1] != ' ') continue;
+                typed = lead.Substring(i);
+                string exp = ExpandMacro(typed + word, typed + word);
+                if (exp != null) return exp;
+            }
+            typed = "";
+            return null;
+        }
+
+        static string LastWords(string s, int max)
+        {
+            for (int i = s.Length - 2, n = 1; i >= 0; i--)
+                if (s[i] == ' ' && ++n > max) return s.Substring(i + 1);
+            return s;
+        }
+
         bool OnBoundary(int vk, uint scan, uint flags)
         {
-            if (comp.IsEmpty) { if (vk == VK_RETURN) last = WordLang.None; return false; }
+            if (comp.IsEmpty) { lead = ""; if (vk == VK_RETURN) last = WordLang.None; return false; }
             Decision d = Lang.Decide(comp, last);
             WordLang w = Lang.Classify(d, comp);
             if (w != WordLang.None) last = w;
             if (vk == VK_RETURN) last = WordLang.None;
-            string before = shown;
+            string before = shown, words = lead;
             Reset();
             if (d.Ambiguous)
             {
                 if (Decided != null) Decided(d);   // người nghe (luồng giao diện) tự thêm vào Recent
             }
-            string macro = ExpandMacro(d.Text, d.Raw);
-            if (macro != null) { d.Text = macro; last = WordLang.Vi; }
+            string typed;
+            string macro = ExpandPhrase(words, d.Text, out typed) ?? ExpandMacro(d.Text, d.Raw);
+            if (macro != null) { before = typed + before; d.Text = macro; last = WordLang.Vi; }
+            else if (vk == VK_SPACE) lead = LastWords(words + d.Text + " ", MaxPhraseWords - 1);
             if (d.Text == before) return false;
             string eb = Conv.Encode(before, Settings.Charset), ea = Conv.Encode(d.Text, Settings.Charset);
             int p = 0;

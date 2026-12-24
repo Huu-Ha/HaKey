@@ -110,10 +110,13 @@ namespace HaKey
             return c.RawText;
         }
 
+        static bool IsNumber(string s) { foreach (char c in s) if (!char.IsDigit(c)) return false; return true; }
+
         /// Ngôn ngữ của từ vừa gõ, để xét ngữ cảnh cho từ tiếp theo.
         public static WordLang Classify(Decision d, Composer c)
         {
             if (d.English) return WordLang.En;
+            if (IsNumber(d.Text)) return WordLang.None;   // số không phải Anh hay Việt, giữ ngôn ngữ của từ trước
             foreach (char ch in d.Text) if (ch > 0x7F) return WordLang.Vi;
             string lr = d.Text.ToLowerInvariant();
             if (StopEn.Contains(lr) || StrongEn.Contains(lr)) return WordLang.En;

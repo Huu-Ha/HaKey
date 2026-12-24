@@ -104,7 +104,12 @@ namespace HaKey
         {
             MacrosText = text.Replace("\r", "");
             var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var kv in ParsePairs(text)) d[kv.Key.ToLowerInvariant()] = kv.Value;
+            foreach (var kv in ParsePairs(text))
+            {
+                // Chữ dán từ nơi khác có thể là Unicode tổ hợp hoặc thừa dấu cách
+                string key = string.Join(" ", kv.Key.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+                d[key.Normalize(System.Text.NormalizationForm.FormC).ToLowerInvariant()] = kv.Value;
+            }
             Macros = d;
         }
 

@@ -15,6 +15,7 @@ static class HookTests
         if (vk == 0x0D) return '\n';
         if (vk == 0xBE) return '.';
         if (vk == 0xBC) return ',';
+        if (vk >= 0x60 && vk <= 0x69) return (char)('0' + vk - 0x60);
         if (vk == '1' && shift) return '!';
         if (vk >= 'A' && vk <= 'Z') return shift ^ caps ? (char)vk : char.ToLowerInvariant((char)vk);
         return (char)vk;
@@ -44,6 +45,7 @@ static class HookTests
             if (c == '.') { Press(t, 0xBE); continue; }
             if (c == ',') { Press(t, 0xBC); continue; }
             if (c == '\n') { Press(t, 0x0D); continue; }                     // Enter
+            if (c >= '\u2460' && c <= '\u2468') { Press(t, 0x61 + c - '\u2460'); continue; }   // ①..⑨ = cụm phím số bên phải
             if (c == '!') { shift = true; Press(t, '1'); shift = false; continue; }
             shift = char.IsUpper(c);
             int vk = c == ' ' ? 0x20 : char.ToUpperInvariant(c);
@@ -189,7 +191,26 @@ static class HookTests
         Eq("KO ", "KHÔNG ");
         Eq("kys hdd vowis cddt. ", "ký hợp đồng với chủ đầu tư. ");
         Eq("ko<o ", "không ");
+        // Cụm nhiều từ, cụm toàn số
+        Settings.SetMacrosText("ko = không\nVăn  phòng = Văn phòng số 1, Hà Nội\nphòng = P.\nkhu đông = Khu Đông A\n12 = mười hai\ncông ty a = CTA");
+        Eq("vawn phongf ", "Văn phòng số 1, Hà Nội ");
+        Eq("owr Vawn phongf, ko xa ", "ở Văn phòng số 1, Hà Nội, không xa ");
+        Eq("VAWN PHONGF ", "VĂN PHÒNG SỐ 1, HÀ NỘI ");
+        Eq("phongf ", "P. ");
+        Eq("vawn, phongf ", "văn, P. ");
+        Eq("vawn  phongf ", "văn  P. ");
+        Eq("vawn t<phongf ", "Văn phòng số 1, Hà Nội ");
+        Eq("vawn <phongf ", "vănP. ");
+        Eq("cacs coong ty a ", "các CTA ");
+        Eq("mootj hai ba boons nawm sasu bayr khu ddoong ", "một hai ba bốn năm sáu bảy Khu Đông A ");
+        Eq("khu ddoong ", "Khu Đông A ", InputMethod.Telex, Charset.TCVN3);
+        Eq("khu ddoong ", "Khu Đông A ", InputMethod.Telex, Charset.VNIWin);
+        Eq("khu d9o6ng ", "Khu Đông A ", InputMethod.VNI);
+        Eq("12 ①② ①②③ ", "mười hai mười hai 123 ");
+        Eq("①② a② ", "mười hai a2 ", InputMethod.VNI);
         macros = false;
+        Eq("cos 12 cars, ①② cars ", "có 12 cá, 12 cá ");
+        Eq("vawn phongf ", "văn phòng ");
         Eq("ko bieets ", "ko biết ");
         // Danh sách phần mềm
         Settings.SetAppsText("# ghi chú\nacad = Anh\nZalo.exe = Việt\nexcel=English");
