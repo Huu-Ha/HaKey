@@ -39,7 +39,7 @@ Bộ gõ tiếng Việt cho Windows. Gõ lẫn tiếng Anh trong câu tiếng Vi
 **Gõ tắt**
 - `ko` ra không, `hdd` ra hợp đồng. Tự thêm cụm của mình trong tab Gõ tắt.
 - Cụm gõ tắt có thể gồm nhiều từ (`văn phòng`, tối đa 8 từ) hoặc toàn số (`097`), bấm hàng số trên hay cụm phím số bên phải đều được.
-- Viết hoa chữ đầu thì cụm thay cũng viết hoa: Ko ra Không, KO ra KHÔNG.
+- Gõ hoa hay thường đều được, chữ thay ra giữ đúng như ghi trong bảng: ko, Ko, KO đều ra không.
 
 **Chuyển mã clipboard như UniKey**
 - Ctrl+Shift+F9 chuyển ngay chữ đang có trong clipboard, Ctrl+Shift+F6 mở công cụ chuyển mã.

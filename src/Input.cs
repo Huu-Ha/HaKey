@@ -740,18 +740,13 @@ namespace HaKey
             return t;
         }
 
-        /// Gõ tắt: "ko" → "không". Viết hoa chữ đầu thì cụm thay cũng viết hoa chữ đầu, viết hoa cả thì viết hoa cả.
+        /// Gõ tắt: "ko" → "không". Gõ hoa hay thường đều khớp, chữ thay ra giữ đúng như trong bảng.
         static string ExpandMacro(string text, string raw)
         {
             if (!Settings.MacroEnabled || text.Length == 0) return null;
             var macros = Settings.Macros;
             string exp;
-            if (!macros.TryGetValue(text.ToLowerInvariant(), out exp) && !macros.TryGetValue(raw.ToLowerInvariant(), out exp)) return null;
-            bool allUpper = text.Length > 1, hasLetter = false, firstUpper = char.IsUpper(text[0]);
-            foreach (char c in text) if (char.IsLetter(c)) { hasLetter = true; if (!char.IsUpper(c)) { allUpper = false; break; } }
-            if (allUpper && hasLetter) return exp.ToUpperInvariant();
-            if (firstUpper && exp.Length > 0) return char.ToUpperInvariant(exp[0]) + exp.Substring(1);
-            return exp;
+            return macros.TryGetValue(text.ToLowerInvariant(), out exp) || macros.TryGetValue(raw.ToLowerInvariant(), out exp) ? exp : null;
         }
 
         /// Cụm gõ tắt nhiều từ ("khu đông"): ghép các từ vừa gõ xong với từ này, thử cụm dài nhất trước.

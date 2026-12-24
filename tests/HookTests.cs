@@ -187,15 +187,17 @@ static class HookTests
         Settings.SetMacrosText(Settings.DefaultMacros);
         macros = true;
         Eq("ko bieets ", "không biết ");
-        Eq("xong. ko sao ", "xong. Không sao ");
-        Eq("KO ", "KHÔNG ");
+        Eq("xong. ko sao ", "xong. không sao ");
+        Eq("Ko KO ", "không không ");
         Eq("kys hdd vowis cddt. ", "ký hợp đồng với chủ đầu tư. ");
         Eq("ko<o ", "không ");
         // Cụm nhiều từ, cụm toàn số
         Settings.SetMacrosText("ko = không\nVăn  phòng = Văn phòng số 1, Hà Nội\nphòng = P.\nkhu đông = Khu Đông A\n12 = mười hai\ncông ty a = CTA");
         Eq("vawn phongf ", "Văn phòng số 1, Hà Nội ");
         Eq("owr Vawn phongf, ko xa ", "ở Văn phòng số 1, Hà Nội, không xa ");
-        Eq("VAWN PHONGF ", "VĂN PHÒNG SỐ 1, HÀ NỘI ");
+        Eq("VAWN PHONGF ", "Văn phòng số 1, Hà Nội ");
+        Eq("COONG TY A ", "CTA ");
+        Eq("xong. phongf ", "xong. P. ");
         Eq("phongf ", "P. ");
         Eq("vawn, phongf ", "văn, P. ");
         Eq("vawn  phongf ", "văn  P. ");
