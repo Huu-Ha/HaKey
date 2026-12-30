@@ -42,6 +42,11 @@ namespace HaKey
         [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vk);
         [DllImport("user32.dll")] public static extern short GetKeyState(int vk);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [StructLayout(LayoutKind.Sequential)]
+        public struct GUITHREADINFO { public int cbSize, flags; public IntPtr active, focus, capture, menuOwner, moveSize, caret; public int left, top, right, bottom; }
+        [DllImport("user32.dll")] public static extern bool GetGUIThreadInfo(uint tid, ref GUITHREADINFO g);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "PostMessageW")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] public static extern uint GetDoubleClickTime();
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
         [DllImport("user32.dll")] public static extern bool ReleaseCapture();
@@ -805,9 +810,31 @@ namespace HaKey
             return i;
         }
 
+        /// Notepad của Windows 11 đọc nhiều chữ gửi liền một lượt bằng SendInput thành chữ cuối ("ứng" ra "ggg").
+        /// Gặp ô soạn thảo loại đó thì gửi thẳng phím xoá và từng chữ vào ô. Trả về false: không phải loại ô này, gửi theo cách thường.
+        static bool PostToNotepad(int backspaces, string text)
+        {
+            uint pid;
+            var g = new Native.GUITHREADINFO();
+            g.cbSize = Marshal.SizeOf(typeof(Native.GUITHREADINFO));
+            if (!Native.GetGUIThreadInfo(Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out pid), ref g) || g.focus == IntPtr.Zero) return false;
+            var cls = new System.Text.StringBuilder(64);
+            Native.GetClassName(g.focus, cls, cls.Capacity);
+            if (cls.ToString() != "RichEditD2DPT") return false;
+            for (int i = 0; i < backspaces; i++)
+            {
+                if (!Native.PostMessage(g.focus, Native.WM_KEYDOWN, new IntPtr(VK_BACK), new IntPtr(0x000E0001)) && i == 0) return false;   // Notepad chạy quyền Admin
+                Native.PostMessage(g.focus, Native.WM_KEYUP, new IntPtr(VK_BACK), new IntPtr(unchecked((int)0xC00E0001)));
+            }
+            for (int i = 0; i < text.Length; i++)
+                if (!Native.PostMessage(g.focus, 0x0102 /* WM_CHAR */, new IntPtr(text[i]), new IntPtr(1)) && i == 0 && backspaces == 0) return false;
+            return true;
+        }
+
         static void Send(int backspaces, string text, int vk, uint scan, uint flags)
         {
             if (Sender != null) { Sender(backspaces, text, vk); return; }
+            if (text.Length > 1 && PostToNotepad(backspaces, text)) { backspaces = 0; text = ""; }
             var list = new List<Native.INPUT>();
             for (int i = 0; i < backspaces; i++)
             {

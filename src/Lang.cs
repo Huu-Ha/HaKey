@@ -25,13 +25,13 @@ namespace HaKey
 
         // Từ tiếng Anh gõ Telex ra chữ Việt hợp lệ nhưng hiếm gặp: luôn trả về tiếng Anh.
         public static readonly HashSet<string> StrongEn = Make(@"
-            is as us or if of has his this was war how now row chow did dad deed
-            see seen tee keen seem deem teem tree door poor moor room boom doom loom soon boon
-            pair per her bar dir pos dos sos ux ox ax ex os
+            is as us or if of has his was war how now row chow did dad deed
+            see seen keen seem deem teem tree door poor room boom doom loom soon boon
+            pair per her dir pos dos sos ux ox ax ex os
             test tests box boxes taxi visa away
             more core bore sore tore lore pore chore here mere those nose rose hose pose dose chose
             goes does toes hoes days pays says guys buys
-            gets pets kits sits pits puts dots gaps maps tips chips pics pins bins sins tens tons cons moms
+            gets pets kits puts dots gaps maps tips chips pics pins bins sins tens tons cons moms
             deer peer cheer goo gas pens
             lisp exe dist rar post posts most dust gist norm term terms hex busy horse major town turn virus burn");
 
@@ -41,7 +41,8 @@ namespace HaKey
             bow cow low vow tow mow sow lose there these bits chef
             cats hats bats mats rats chats hits nuts cuts huts lots bots sets nets bets lets
             bans cans tins lens caps tops cups docs macs songs hangs bangs rays lays
-            list best last past cast vast must bust rust trust host cost lost mist cars bars arm rest sense");
+            list best last past cast vast must bust rust trust host cost lost mist cars bars arm rest sense
+            this bar tee moor sits pits");
 
         // Từ tiếng Anh không dấu, gặp là biết đang viết tiếng Anh.
         static readonly HashSet<string> StopEn = Make(@"
@@ -120,6 +121,7 @@ namespace HaKey
             foreach (char ch in d.Text) if (ch > 0x7F) return WordLang.Vi;
             string lr = d.Text.ToLowerInvariant();
             if (StopEn.Contains(lr) || StrongEn.Contains(lr)) return WordLang.En;
+            if (!c.HasVowel()) return WordLang.None;   // viết tắt, ký hiệu, đơn vị (TCVN, BTCT, kg, m3): câu Việt cũng dùng, giữ ngôn ngữ của từ trước
             if (lr.Length > 1 && !c.IsValidVietnamese()) return WordLang.En;
             return WordLang.None;
         }

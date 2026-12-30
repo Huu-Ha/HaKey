@@ -103,7 +103,7 @@ static class Tests
         Eq("meeting", "meeting");
         Eq("user case file", "user case file");
         Eq("test", "test");
-        Eq("this is", "this is");
+        Eq("in this file", "in this file");
         Eq("class pass boss miss", "class pass boss miss");
         Eq("word work web", "word work web");
         Eq("google book good door", "google book good door");
@@ -172,6 +172,12 @@ static class Tests
         Eq("hd9", "hđ", InputMethod.VNI);
 
         // Từ trùng cả hai: xét ngữ cảnh
+        Eq("this nghieemj maaux this nghieemj", "thí nghiệm mẫu thí nghiệm");
+        Eq("sown bar moor coon tee cuts pits toong", "sơn bả mổ côn tê cút pít tông");
+        // Chữ viết tắt, ký hiệu, đơn vị không làm từ sau bị coi là tiếng Anh, cũng không làm mất ngữ cảnh tiếng Anh
+        Eq("theo TCVN 9393 this nghieemj", "theo TCVN 9393 thí nghiệm");
+        Eq("500 kg cats m3 cats PCB40 cats BTCT macs", "500 kg cát m3 cát PCB40 cát BTCT mác");
+        Eq("the html list", "the html list");
         Eq("max", "mã");
         Eq("set max", "set max");
         Eq("maax sos", "mẫ sos".Length > 0 ? "maax sos" : "");

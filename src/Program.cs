@@ -9,8 +9,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("HaKey")]
 [assembly: AssemblyProduct("HaKey")]
 [assembly: AssemblyDescription("Bộ gõ tiếng Việt tự nhận tiếng Anh")]
-[assembly: AssemblyVersion("1.8.0.0")]
-[assembly: AssemblyFileVersion("1.8.0.0")]
+[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyFileVersion("1.9.0.0")]
 
 namespace HaKey
 {
@@ -63,7 +63,7 @@ namespace HaKey
             {
                 // Cài im lặng (dùng cho script cài hàng loạt): chép, đăng ký, rồi chạy nền bản đã cài.
                 string exe = Installer.Install();
-                mutex.ReleaseMutex();
+                mutex.ReleaseMutex(); mutex.Dispose();   // bỏ hẳn khoá trước khi mở: còn giữ thì bản đã cài tưởng có bản khác đang chạy rồi tự thoát
                 try { Process.Start(exe, "--tray"); } catch { }
                 return;
             }
@@ -80,7 +80,7 @@ namespace HaKey
                 }
                 if (exe != null)
                 {
-                    mutex.ReleaseMutex();
+                    mutex.ReleaseMutex(); mutex.Dispose();
                     try { Process.Start(exe); } catch { }
                     MessageBox.Show("Đã cài " + Installer.AppName + ". Lối tắt có ở màn hình và menu Start, bộ gõ tự mở khi bật máy.\n\n" +
                         "File vừa tải về không cần nữa, bạn xoá được.", Installer.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
